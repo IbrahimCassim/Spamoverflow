@@ -12,9 +12,10 @@ services:
           - ./data/db:/var/lib/postgresql/data 
     spamoverflow-ibrahimcassim:
         image: ${DOCKER_REGISTRY-}spamoverflowibrahimcassim
-        restart: always 
+        # restart: always 
         environment: 
-            SQLALCHEMY_DATABASE_URI: postgresql://administrator:verySecretPassword@database:5432/
+            # SQLALCHEMY_DATABASE_URI: postgresql://administrator:verySecretPassword@database:5432/
+            DB_CONN_BUILDER: Host=localhost;Username=administrator;Password=verySecretPassword;Database=todo
         build:
           context: .
           dockerfile: spamoverflow-IbrahimCassim/Dockerfile
