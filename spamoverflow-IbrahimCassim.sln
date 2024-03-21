@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.9.34701.34
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "spamoverflow-IbrahimCassim", "spamoverflow-IbrahimCassim\spamoverflow-IbrahimCassim.csproj", "{82FABA6A-D6A2-48F1-A6E8-9F05832FFC7D}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "spamoverflow-IbrahimCassim", "spamoverflow-IbrahimCassim\spamoverflow-IbrahimCassim.csproj", "{82FABA6A-D6A2-48F1-A6E8-9F05832FFC7D}"
 EndProject
 Project("{E53339B2-1760-4266-BCC7-CA923CBCF16C}") = "docker-compose", "docker-compose.dcproj", "{BA2D0613-5C24-495F-A9A6-14DCA45242AC}"
 EndProject

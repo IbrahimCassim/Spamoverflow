@@ -1,0 +1,5 @@
+﻿GET http://localhost:6400/api/v1/health
+
+###
+
+

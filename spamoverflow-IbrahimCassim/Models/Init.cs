@@ -5,9 +5,9 @@ namespace spamoverflow_IbrahimCassim.Models
 {
     public class Init
     {
-        //private NpgsqlDataSource ?dataSource;
+        private NpgsqlDataSource? dataSource;
         public Init() { }
-        public async Task initialiseDb()
+        public async Task<NpgsqlDataSource> initialiseDb()
         {
             var env = Environment.GetEnvironmentVariable("DB_CONN_BUILDER");
             if (env == null)
