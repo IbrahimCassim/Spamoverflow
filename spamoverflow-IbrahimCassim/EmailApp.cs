@@ -27,15 +27,7 @@ namespace spamoverflow_IbrahimCassim
 
             app.MapGet("/api/v1/customers/{customer_id}/emails/{id}", (
                 [FromRoute] string customer_id,
-                [FromRoute] string id,
-                [FromQuery(Name = "limit")] int limit,
-                [FromQuery(Name = "offset")] int offset,
-                [FromQuery(Name = "start")] string start,
-                [FromQuery(Name = "end")] string end,
-                [FromQuery(Name = "from")] string from,
-                [FromQuery(Name = "to")] string to,
-                [FromQuery(Name = "state")] string state,
-                [FromQuery(Name = "only_malicious")] bool only_malicious) =>
+                [FromRoute] string id) =>
             {
 
                 return;
