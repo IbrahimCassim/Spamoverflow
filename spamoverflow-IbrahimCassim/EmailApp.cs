@@ -1,6 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Models;
 using System.Web;
 using System.Xml.Linq;
+using Newtonsoft.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json;
 
 namespace spamoverflow_IbrahimCassim
 {
@@ -12,6 +16,7 @@ namespace spamoverflow_IbrahimCassim
             app.MapGet("/api/v1/health", () => "Hello World!");
 
             app.MapGet("/api/v1/customers/{customer_id}/emails", (
+                EmailDb Db,
                 [FromRoute] string customer_id,
                 [FromQuery(Name = "limit")] int limit,
                 [FromQuery(Name = "offset")] int offset,
@@ -22,10 +27,12 @@ namespace spamoverflow_IbrahimCassim
                 [FromQuery(Name = "state")] string state,
                 [FromQuery(Name = "only_malicious")] bool only_malicious) =>
             {
+                
                 return;
             });
 
             app.MapGet("/api/v1/customers/{customer_id}/emails/{id}", (
+                EmailDb Db,
                 [FromRoute] string customer_id,
                 [FromRoute] string id) =>
             {
@@ -33,29 +40,52 @@ namespace spamoverflow_IbrahimCassim
                 return;
             });
 
-            app.MapPost("/api/v1/customers/{customer_id}/emails", (
-                [FromRoute] string customer_id) =>
+            app.MapPost("/api/v1/customers/{customer_id}/emails", async (
+                EmailDb Db,
+                [FromRoute] string customer_id,
+                [FromBody] Email email) =>
             {
-                return;
+                ////JsonNode forecastNode = JsonNode.Parse(jsonString)!;
+                ////dictionary of dictionaries, because metadata and contents
+                //var objects = JsonConvert.DeserializeObject<Dictionary<
+                //                                                Dictionary<string,string>, 
+                //                                                Dictionary<string, string>
+                //                                                >>((string)jsonString);
+
+                //Results.Json(objects); 
+                return Results.Ok(email);
             });
 
             app.MapGet("/api/v1/customers/{customer_id}/reports/actors", (
+                EmailDb Db,
                 [FromRoute] string customer_id) =>
             {
                 return;
             });
 
             app.MapGet("/api/v1/customers/{customer_id}/reports/domains", (
+                EmailDb Db,
                 [FromRoute] string customer_id) =>
             {
                 return;
             });
 
             app.MapGet("/api/v1/customers/{customer_id}/reports/recipients", (
+                EmailDb Db,
                 [FromRoute] string customer_id) =>
             {
                 return;
             });
+        }
+    }
+
+    public class Input
+    {
+        public string Raw_String { get; set; }
+
+        public override string ToString()
+        {
+            return this.Raw_String;     
         }
     }
 }

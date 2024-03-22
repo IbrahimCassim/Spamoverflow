@@ -3,26 +3,39 @@ using Npgsql.EntityFrameworkCore.PostgreSQL;
 
 namespace Models
 {
-    public class Emails
+    public class Email
     {
-        public string customer_id { get; set; }
+        public string? customer_id { get; set; }
         public string id { get; set; }
-        public string created_at { get; set; }
-        public string updated_at { get; set; }
-        public string to { get; set; }
-        public string from { get; set; }
-        public string subject{ get; set; }
-        public string status { get; set; }
-        public bool malicious { get; set; }
+        public string? created_at { get; set; }
+        public string? updated_at { get; set; }
+        public Contents? contents { get; set; }
+        public string? status { get; set; }
+        public bool? malicious { get; set; }
         public string[] domains { get; set; }
-        public string spamhammer { get; set; }
+        public MetaData? metadata { get; set; }
     }
 
-    class EmailsDb : DbContext 
+    public class MetaData
     {
-        public EmailsDb(DbContextOptions<EmailsDb> options)
+        public string? spamhammer { get; set; }
+
+    }
+
+    public class Contents
+    {
+        public string? to { get; set; }
+        public string? from { get; set; }
+        public string? subject { get; set; }
+        public string? body { get; set; }
+    }
+
+    class EmailDb : DbContext 
+    {
+        public EmailDb(DbContextOptions<EmailDb> options)
             : base(options) { }
 
-        public DbSet<Emails> Emails => Set<Emails>();
+        public DbSet<Email> Emails => Set<Email>();
     }
+
 }

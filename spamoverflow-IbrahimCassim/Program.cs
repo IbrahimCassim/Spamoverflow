@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDbContext<EmailsDb>(opt => opt.UseNpgsql(Environment.GetEnvironmentVariable("DB_CONN_BUILDER")));
+builder.Services.AddDbContext<EmailDb>(opt => opt.UseNpgsql(Environment.GetEnvironmentVariable("DB_CONN_BUILDER")));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 var app = builder.Build();
 
