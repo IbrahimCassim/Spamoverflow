@@ -1,4 +1,4 @@
-﻿using Npgsql;
+﻿/*using Npgsql;
 using System;
 
 namespace spamoverflow_IbrahimCassim.Models
@@ -36,3 +36,4 @@ namespace spamoverflow_IbrahimCassim.Models
         }
     }
 }
+*/

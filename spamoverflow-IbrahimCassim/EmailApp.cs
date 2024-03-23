@@ -5,6 +5,14 @@ using System.Xml.Linq;
 using Newtonsoft.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json;
+using System.Xml;
+using System.Linq;
+using System.Text.RegularExpressions;
+using spamoverflow_IbrahimCassim;
+using Npgsql.EntityFrameworkCore.PostgreSQL;
+using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace spamoverflow_IbrahimCassim
 {
@@ -41,7 +49,7 @@ namespace spamoverflow_IbrahimCassim
             });
 
             app.MapPost("/api/v1/customers/{customer_id}/emails", async (
-                EmailDb Db,
+                EmailDb db,
                 [FromRoute] string customer_id,
                 [FromBody] Email email) =>
             {
@@ -52,7 +60,25 @@ namespace spamoverflow_IbrahimCassim
                 //                                                Dictionary<string, string>
                 //                                                >>((string)jsonString);
 
-                //Results.Json(objects); 
+                //Results.Json(objects);
+                string pattern = @"^(((?!-))(xn--|_)?[a-z0-9-]{0,61}[a-z0-9]{1,1}\.)*(xn--)?([a-z0-9][a-z0-9\-]{0,60}|[a-z0-9-]{1,30}\.[a-z]{2,})$";
+                Regex rg = new Regex(pattern);
+                MatchCollection matchedDomains = rg.Matches(email.contents.body);
+
+                email.domains = matchedDomains
+                                            .Cast<Match>()
+                                            .Select(m => m.Value)
+                                            .ToArray();
+
+
+                email.customer_id = customer_id;
+                email.created_at = XmlConvert.ToString(DateTime.Now, XmlDateTimeSerializationMode.Local);
+                email.status = "pending";
+
+                //TODO: PROCESS THIS INTO SPAM HAMMER
+
+                db.Emails.Add(email);
+                await db.SaveChangesAsync();
                 return Results.Ok(email);
             });
 
