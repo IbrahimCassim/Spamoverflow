@@ -4,7 +4,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import ARRAY, String
 import uuid
  
-class email(db.Model): 
+class Email(db.Model): 
    __tablename__ = 'emails' 
 
 #    # This is how we define a column, this is also the primary key 
@@ -20,11 +20,12 @@ class email(db.Model):
    created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow) 
 #    # This column has a default value which is a function call and also updates on update 
    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
-   contents = db.Column(db.Text, nullable=False) 
-   #max of pending, scanned, or failed
+   contents = db.Column(db.Text, nullable=True) 
+   #7 char max of pending, scanned, or failed
    status = db.Column(db.String(7), nullable=False)
-   domains = db.Column(ARRAY(String), nullable=True)
-   metadata_ = db.Column('metadata', db.Text, nullable=True, )
+   malicious = db.Column(db.Boolean, nullable=True)
+   domains = db.Column(db.ARRAY(String), nullable=True)
+   metadata_ = db.Column('metadata', db.Text, nullable=True)
    # This is a helper method to convert the model to a dictionary 
    def to_dict(self): 
       return { 
@@ -34,6 +35,7 @@ class email(db.Model):
          'status': self.status, 
          'domains': self.domains, 
          'metadata': self.metadata, 
+         'malicious': self.malicious,
          'created_at': self.created_at.isoformat() if self.created_at else None, 
          'updated_at': self.updated_at.isoformat() if self.updated_at else None, 
       } 

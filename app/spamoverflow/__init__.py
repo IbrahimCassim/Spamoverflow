@@ -12,7 +12,7 @@ def create_app(config_overrides=None):
        app.config.update(config_overrides)
    
    from spamoverflow.models import db 
-   from spamoverflow.models.email import email 
+   from spamoverflow.models.email import Email 
    db.init_app(app) 
 
    with app.app_context(): 
