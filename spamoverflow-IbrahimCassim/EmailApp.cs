@@ -45,8 +45,9 @@ namespace spamoverflow_IbrahimCassim
                 [FromRoute] string customer_id,
                 [FromRoute] string id) =>
             {
-                return Results.Ok(Environment.GetEnvironmentVariable("DB_CONN_BUILDER"));
-                //return await db.Emails.ToListAsync();
+
+                return await db.Emails.ToListAsync(); ;
+                //return c
             });
 
             app.MapPost("/api/v1/customers/{customer_id}/emails", async (

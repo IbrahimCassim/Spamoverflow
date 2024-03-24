@@ -6,6 +6,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL;
 using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using spamoverflow_IbrahimCassim.Models;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +19,8 @@ var app = builder.Build();
 
 app.MapGet("/", () => "Hello World!");
 //app.MapGet("/test", async (TodoDb db) => await db.Todos.ToListAsync());
+
+//app.ApplyMigrations();
 
 app.MapEmailEndPoints();
 //var api = app.MapGroup();

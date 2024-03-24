@@ -2,6 +2,7 @@
 using Npgsql.EntityFrameworkCore.PostgreSQL;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace Models
 {
@@ -22,16 +23,19 @@ namespace Models
         public MetaData? metadata { get; set; }
     }
 
-    [NotMapped]
-    public class MetaData
+    //[NotMapped]
+    public partial class MetaData
     {
+        public int ID { get; set; }
         public string? spamhammer { get; set; }
 
     }
 
-    [NotMapped]
-    public class Contents
+    //[NotMapped]
+    [JsonSerializable]
+    public partial class Contents
     {
+        public int ID {  get; set; }
         public string? to { get; set; }
         public string? from { get; set; }
         public string? subject { get; set; }
@@ -48,6 +52,7 @@ namespace Models
         //    : base(Environment.GetEnvironmentVariable("DB_CONN_BUILDER")) { }
 
         public DbSet<Email> Emails => Set<Email>();
+
     }
 
 }
