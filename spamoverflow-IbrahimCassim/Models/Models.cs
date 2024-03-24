@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Npgsql.EntityFrameworkCore.PostgreSQL;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Models
 {
@@ -10,7 +11,7 @@ namespace Models
         [Key]
         public int DbId { get; set; }
         public string? customer_id { get; set; }
-        public string? id { get; set; }
+        //public string? id { get; set; }
         public string? created_at { get; set; }
         public string? updated_at { get; set; }
         public Contents? contents { get; set; }
@@ -21,12 +22,14 @@ namespace Models
         public MetaData? metadata { get; set; }
     }
 
+    [NotMapped]
     public class MetaData
     {
         public string? spamhammer { get; set; }
 
     }
 
+    [NotMapped]
     public class Contents
     {
         public string? to { get; set; }
@@ -39,6 +42,8 @@ namespace Models
     {
         public EmailDb(DbContextOptions<EmailDb> options)
             : base(options) { }
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+            => optionsBuilder.UseNpgsql(Environment.GetEnvironmentVariable("DB_CONN_BUILDER"));
         //public EmailDb()
         //    : base(Environment.GetEnvironmentVariable("DB_CONN_BUILDER")) { }
 
