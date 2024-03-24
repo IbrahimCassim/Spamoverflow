@@ -1,6 +1,6 @@
 FROM ubuntu:22.04
 # Installing dependencies for running a python application
-RUN apt-get update && apt-get install -y python3 python3-pip wget
+RUN apt-get update && apt-get install -y python3 python3-pip wget postgresql-client libpq-dev
 # Install pipenv
 RUN pip3 install poetry
 # Setting the working directory
@@ -14,3 +14,4 @@ COPY spamoverflow spamoverflow
 RUN dpkg --print-architecture | grep -q "amd64" && export SPAMHAMMER_ARCH="amd64" || export SPAMHAMMER_ARCH="arm64" && wget https://github.com/CSSE6400/SpamHammer/releases/download/v1.0.0/spamhammer-v1.0.0-linux-${SPAMHAMMER_ARCH} -O spamoverflow/spamhammer && chmod +x spamoverflow/spamhammer
 # Running our application
 CMD ["poetry", "run", "flask", "--app", "spamoverflow", "run", "--host", "0.0.0.0", "--port", "8080"]
+# CMD ["bash", "-c", "sleep 10 && poetry run flask --app spamoverflow run --host 0.0.0.0 --port 8080"]
