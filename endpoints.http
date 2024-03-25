@@ -1,9 +1,10 @@
-@baseUrl = http://localhost:5000/api/v1/
+@baseUrl = http://localhost:8080/api/v1/
 ### Health
 GET {{baseUrl}}/health
 
 ### post
-POST {{baseUrl}}/customers/434/emails
+### c9bf9e57-1685-4c89-bafb-ff5af830be8a
+POST {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/emails
 Content-Type: application/json
 
 {
@@ -17,3 +18,6 @@ Content-Type: application/json
     "body" : "Dear customer,\nWe have noticed some suspicious activity on your account. Please click [here](https://scam-check.uq.edu.au?userId=uqehugh3) to reset your password."
   }
 }
+
+###
+GET {{baseUrl}}/customers/bruh/emails
