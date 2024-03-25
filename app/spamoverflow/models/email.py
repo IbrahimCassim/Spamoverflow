@@ -1,5 +1,6 @@
 import datetime 
 from . import db 
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import ARRAY, String
 import uuid
@@ -21,17 +22,17 @@ class Email(db.Model):
    created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow) 
 #    # This column has a default value which is a function call and also updates on update 
    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
-   contents = db.Column(db.JSON, nullable=True) 
+   contents = db.Column(postgresql.JSON, nullable=True) 
    #7 char max of pending, scanned, or failed
    status = db.Column(db.String(7), nullable=False)
    malicious = db.Column(db.Boolean, nullable=True)
    domains = db.Column(db.ARRAY(String), nullable=True)
-   metadata_ = db.Column('metadata', db.JSON, nullable=True)
+   metadata_ = db.Column('metadata', postgresql.JSON, nullable=True)
    # This is a helper method to convert the model to a dictionary 
    def to_dict(self): 
       return { 
          'id': self.id, 
-         'customer_id': self.customer_id, 
+         # 'customer_id': self.customer_id, 
          'contents': self.contents, 
          'status': self.status, 
          'domains': self.domains, 

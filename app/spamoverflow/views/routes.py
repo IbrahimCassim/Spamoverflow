@@ -4,13 +4,14 @@ from spamoverflow.models.email import Email
 import sys
 import re
 import time
+import datetime
 import json
 # import asyncio
 from uuid import UUID
 from multiprocessing import Process
 import subprocess
 from subprocess import Popen, TimeoutExpired
-from sqlalchemy.types import Unicode
+# from sqlalchemy.types import Unicode
 
 api = Blueprint('api', __name__, url_prefix='/api/v1') 
 
@@ -49,6 +50,7 @@ def get_emails(id_of_customer):
         return jsonify({'error': 'email not found'}), 404 
 
     query = db.session.query(Email).filter_by(customer_id=id_of_customer)
+    # query = Email.query(Email).filter_by(customer_id=id_of_customer)
     # emails = None
 
     filters = []
@@ -57,9 +59,9 @@ def get_emails(id_of_customer):
     if end:
         filters.append(Email.created_at <= end)
     if fromvar:
-        filters.append(Email.contents['from'] == fromvar)
+        filters.append(Email.contents['from'].astext == fromvar)
     if to:
-        filters.append(Email.contents['to'] == to)
+        filters.append(Email.contents['to'].astext == to)
     if state:
         filters.append(Email.status == state)
     if only_malicious:
@@ -69,24 +71,35 @@ def get_emails(id_of_customer):
     if filters:
         query = query.filter(*filters)
 
+    # emails = None
+    # if filters:
+    #     emails = Email.query(Email).filter_by(customer_id=id_of_customer).filter(*filters)
+    # else:
+    #     emails = Email.query(Email).filter_by(customer_id=id_of_customer)
+
+
     # Apply limit and offset
     if limit:
         query = query.limit(limit)
     if offset:
         query = query.offset(offset)
 
-    # try:
-    #     emails = Email.query.filter(Email.customer_id==id_of_customer).filter(Email.created_at <= end).filter(Email.created_at >= start).filter(Email.status == state).filter(Email.malicious==only_malicious).all()
-    # except:
-    #     return jsonify({'error': 'something wrong with your args'}), 400
-    #     pass
-    # result = []
-    # for email in query:
-
     # console_printer(request.args)
-    result = db.session.execute(query)
+    # results_l = []
+    # results = db.session.execute(query)
 
-    return jsonify(result), 200
+    # for result in results:
+    #     results_l.append(result.to_dict())
+    results = query.all()
+    results_list = []
+    for result in results:
+        results_list.append(result.to_dict())
+    #     console_printer(result)    
+
+    # console_printer(results)
+    # console_printer(results_list)
+
+    return jsonify(results_list), 200
     pass
 
 
@@ -100,7 +113,7 @@ def get_email(id_of_customer, id):
     if email is None:
         return jsonify({'error': 'email not found'}), 404 
     
-    if not email.get("customer_id") == id_of_customer:
+    if not email.customer_id == id_of_customer:
         return jsonify({'error': 'The requested email for the customer does not exist'}), 404 
     
     return jsonify(email.to_dict())
@@ -222,17 +235,48 @@ def is_valid_uuid(uuid_to_test, version=4):
 
 @api.route('/customers/<string:id_of_customer>/reports/actors', methods=['GET']) 
 def get_actors(id_of_customer):
-    pass
+    # if fromvar:
+    #     filters.append(Email.contents['from'].astext == fromvar)
+    # if to:
+    #     filters.append(Email.contents['to'].astext == to)
+
+    emails = Email.query.filter_by( malicious=True)
+    # data_list = []
+    actors_dict = {}
+    for email in emails:
+        actor = email.contents.get("from")
+        if actor not in actors_dict:
+            actors_dict[actor] = 1
+        else:
+            actors_dict[actor] += 1
+    
+    results = [{"id": x[0], "count": x[1]} for x in actors_dict.items()]
+
+    results_dict = {}
+    results_dict["data"] = results
+    results_dict["total"] = len(results)
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    return jsonify(results_dict), 201
+
 
 @api.route('/customers/<string:id_of_customer>/reports/domains', methods=['GET']) 
 def get_domains(id_of_customer):
     if not is_valid_uuid(id_of_customer):
         return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
     #db
-    email = Email.query.filter(Email.customer_id == id_of_customer)
-    if email is None:
-        return jsonify({'error': 'email not found'}), 404 
+    #email = Email.query.filter(Email.customer_id == id_of_customer)
+    emails = Email.query.filter_by(customer_id=id_of_customer, malicious=True)
+    
+    if emails is None:
+        return jsonify({'error': 'email not found'}), 404
+    
     ##WORK ON THIS:
+    # domains_dict = {}
+    for email in email:
+        console_printer(emails.domains)
+    
+
     return jsonify([e for e in email.to_dict().get("domains")])
 
 
