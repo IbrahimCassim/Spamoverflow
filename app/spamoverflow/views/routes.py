@@ -13,7 +13,8 @@ from uuid import UUID
 from multiprocessing import Process, get_context
 import subprocess
 from subprocess import Popen, TimeoutExpired
-# from sqlalchemy.types import Unicode
+from sqlalchemy import func
+from sqlalchemy.types import Text
 
 api = Blueprint('api', __name__, url_prefix='/api/v1') 
 
@@ -30,7 +31,7 @@ def health():
 ##TODO: MAKE VALIDATION
 @api.route('/customers/<string:id_of_customer>/emails', methods=['GET']) 
 def get_emails(id_of_customer):
-    try:
+    # try:
         limit = request.args.get('limit')
         offset = request.args.get('offset')
         start = request.args.get('start')
@@ -48,7 +49,7 @@ def get_emails(id_of_customer):
         if not is_valid_uuid(id_of_customer):
             return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
         
-        console_printer("r")
+        # console_printer("r")
         # if 
         # # email = Email.query.get()
         #IS THIS THE RIGHT ONE? WITH EMAIL.XYZ or no EMAIL?
@@ -62,19 +63,20 @@ def get_emails(id_of_customer):
         # emails = None
         email_reg = r"[^@]+@[^@]+\.[^@]+"
         filters = []
-        console_printer("rr")
+        # console_printer("rr")
         if start:
             filters.append(Email.created_at >= start)
         if end:
             filters.append(Email.created_at <= end)
         if fromvar:
             if not re.match(email_reg, fromvar):
+                console_printer("failed" + fromvar)
                 raise Exception
-            filters.append(Email.contents['from'].astext == fromvar)
+            filters.append(Email.contents['from'].astext.cast(Text) == fromvar)
         if to:
             if not re.match(email_reg, to):
                 raise Exception
-            filters.append(Email.contents['to'].astext == to)
+            filters.append(Email.contents['to'].astext.cast(Text) == to)
         if state:
             if state not in ("pending", "scanned", "failed"):
                 raise Exception
@@ -82,28 +84,33 @@ def get_emails(id_of_customer):
         if only_malicious:
             filters.append(Email.malicious == only_malicious)  # Assuming a boolean field
 
-        console_printer("rrr")
+        # console_printer("rrr")
 
         if filters:
+            # print(**filters, file=sys.stderr)
             query = query.filter(*filters)
         
         ##SET DEFAULTS
+        count = Email.query.count()
         if limit:
-            if limit <=0:
+            if int(limit) <=0 or int(limit) >= count:
                 console_printer("is it all limits?")
-                raise Exception("Sorry, no numbers below zero") 
+                raise Exception("Sorry, no numbers below zero or too big") 
             query = query.limit(limit)
+        else:
+            query = query.limit(100) #default
         if offset:
-            if offset <=0:
+            if int(offset) <=0:
                 raise Exception("Sorry, no numbers below zero") 
             query = query.offset(offset)
-        console_printer("rrrr")
+        # console_printer("rrrr")
 
         results = query.all()
+        # console_printer("rrrrr")
         results_list = []
         for result in results:
             result_dict = result.to_customer_dict()
-            result_dict["id"] = str(id)
+            # result_dict["id"] = str(id)
             results_list.append(result_dict)
         #     console_printer(result)    
 
@@ -111,8 +118,8 @@ def get_emails(id_of_customer):
         # console_printer(results_list)
 
         return jsonify(results_list), 200
-    except:
-        return jsonify({"error": "query failed in emails"}), 400
+    # except:
+    #     return jsonify({"error": "query failed in emails"}), 400
 
 
 @api.route('/customers/<string:id_of_customer>/emails/<string:id>', methods=['GET']) 
@@ -130,7 +137,7 @@ def get_email(id_of_customer, id):
         return jsonify({'error': 'The requested email for the customer does not exist'}), 404 
     
     result_dict = email.to_customer_dict()
-    result_dict["id"] = str(id)
+    # result_dict["id"] = str(id)
     return jsonify(result_dict), 200
 
 @api.route('/customers/<string:id_of_customer>/emails', methods=['POST']) 
@@ -149,18 +156,21 @@ def post_email(id_of_customer):
         return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
 
     ##TODO: remove https part 
-    # reg = r"(https?:\/\/(?:www\.|(?!www))[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|www\.[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|https?:\/\/(?:www\.|(?!www))[a-zA-Z0-9]+\.[^\s]{2,}|www\.[a-zA-Z0-9]+\.[^\s]{2,})" 
+    # reg = r"[a-z0-9|-]+\.*[a-z0-9]+\.[a-z]+" 
+    reg = r"[a-z0-9|-]+\.*[a-z0-9]+\.[a-z]+\.?[a-z]+"
+    # maybe replace with 
+    #r"[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)"
+    #or 
+    # https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)
+    #https://stackoverflow.com/questions/3809401/what-is-a-good-regular-expression-to-match-a-url 
+    #in case if original is too slow
 
-    # # maybe replace with 
-    # #r"[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)"
-    # #or 
-    # # https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)
-    # #https://stackoverflow.com/questions/3809401/what-is-a-good-regular-expression-to-match-a-url 
-    # #in case if original is too slow
-
-    # re_domains = re.findall(reg, request.json.get('contents').get('body'))
-    
+    re_domains = re.findall(reg, request.json.get('contents').get('body'))
+    # console_printer("body")
+    # console_printer(request.json.get('contents').get('body'))
+    # console_printer(re_domains)
     # domains_list = []
+    domains_list = list(set(re_domains))
     # for domain in re_domains:
     #     #https:// has 8 characters, 0-7
     #     if domain[0:8] == "https://":
@@ -170,17 +180,18 @@ def post_email(id_of_customer):
     #     elif domain[0:7] == "http://":
     #         domain = domain[7:]
     #         domains_list.append(domain)
-
-    domains_list = []
-    idx = 0
-    text = request.json.get('contents').get('body')
-    while idx < len(text):
-        domain = urlparse(text).netloc
-        idx_domain = text[idx:].find(domain)
-        if idx_domain == '': #no new matches
-            break
-        idx = idx_domain + len(domain)
-        domains_list.append(domain)
+    # console_printer(domains_list)
+    # domains_list = []
+    # idx = 0
+    # text = request.json.get('contents').get('body')
+    # while idx < len(text):
+    #     domain = urlparse(text).netloc
+    #     idx_domain = text[idx:].find(domain)
+    #     if idx_domain == 0: #no new matches
+    #         break
+    #     # console_printer(idx_domain)
+    #     idx = idx_domain + len(domain)
+    #     domains_list.append(domain)
 
 
     email = Email(
@@ -233,7 +244,7 @@ def get_actors(id_of_customer):
     results_dict = {}
     results_dict["data"] = results
     results_dict["total"] = len(results)
-    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T") + "Z"
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T",timespec="seconds") + "Z"
 
     return jsonify(results_dict), 200
 
@@ -255,7 +266,7 @@ def get_domains(id_of_customer):
     for email in emails:
         domains = email.to_dict().get("domains")
         for domain in domains:
-            if domain not in domains:
+            if domain not in domains_dict:
                 domains_dict[domain] = 1
             else:
                 domains_dict[domain] += 1
@@ -266,7 +277,7 @@ def get_domains(id_of_customer):
     results_dict = {}
     results_dict["data"] = results
     results_dict["total"] = len(results)
-    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T") + "Z"
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T",timespec="seconds") + "Z"
     return jsonify(results_dict), 200
 
 
@@ -295,7 +306,7 @@ def get_recipients(id_of_customer):
     results_dict = {}
     results_dict["data"] = results
     results_dict["total"] = len(results)
-    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T") + "Z"
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T",timespec="seconds") + "Z"
     return jsonify(results_dict), 200
 
     # return jsonify([e for e in email.to_dict().get("domains")])
