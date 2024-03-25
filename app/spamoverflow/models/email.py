@@ -39,8 +39,8 @@ class Email(db.Model):
          'domains': self.domains, 
          'metadata': self.metadata_, 
          'malicious': self.malicious,
-         'created_at': self.created_at.isoformat() if self.created_at else None, 
-         'updated_at': self.updated_at.isoformat() if self.updated_at else None, 
+         'created_at': self.created_at.isoformat("T",timespec="seconds") + "Z",#.replace('+00:00', 'Z') if self.created_at else None, 
+         'updated_at': self.updated_at.isoformat("T",timespec="seconds")#.replace('+00:00', 'Z') if self.updated_at else None, 
       } 
    
    def to_customer_dict(self):
@@ -54,8 +54,8 @@ class Email(db.Model):
          'domains': self.domains, 
          'metadata': self.metadata_, 
          'malicious': self.malicious,
-         'created_at': self.created_at.isoformat("T",timespec="seconds").replace('+00:00', 'Z')  if self.created_at else None, 
-         'updated_at': self.updated_at.isoformat("T",timespec="seconds").replace('+00:00', 'Z') if self.updated_at else None, 
+         'created_at': self.created_at.isoformat("T",timespec="seconds")+ "Z",#  if self.created_at else None, 
+         'updated_at': self.updated_at.isoformat("T",timespec="seconds")+ "Z" #replace('+00:00', 'Z') if self.updated_at else None, 
       } 
    def __repr__(self): 
       return f'<Email {self.id} {self.customer_id}>'
