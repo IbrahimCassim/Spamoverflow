@@ -27,6 +27,9 @@ GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/emails?only_malic
 GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/emails?only_malicious=false
 
 ###
+GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/emails?only_malicious=maybe
+
+###
 GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/emails?limit=20&offset=0&start=2024-02-21T13:10:05Z&end=2024-02-21T14:10:05Z&from=no-reply@uq.edu.au&to=support@uq.edu.au&state=scanned&only_malicious=true
 
 ###
@@ -45,3 +48,6 @@ GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/reports/actors
 
 ###
 GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/reports/domains
+
+###
+GET {{baseUrl}}/customers/169bc950-f241-4cd0-aa10-d2ffeb42618c/reports/recipients

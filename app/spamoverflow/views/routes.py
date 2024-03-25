@@ -81,11 +81,17 @@ def get_emails(id_of_customer):
             if state not in ("pending", "scanned", "failed"):
                 raise Exception
             filters.append(Email.status == state)
-        if only_malicious.upper() == "TRUE":
-            filters.append(Email.malicious == True)  # Assuming a boolean field
-        elif only_malicious.upper() == "FALSE":
-            filters.append(Email.malicious == False)  # Assuming a boolean field
-
+        if only_malicious:
+            # if only_malicious.upper() not in ("", ):
+            # console_printer(type(only_malicious))
+            if "true" == only_malicious.lower():
+                filters.append(Email.malicious == only_malicious)  # Assuming a boolean field
+            elif "false" != only_malicious.lower():
+                pass
+            else:
+                console_printer("line 92")
+                raise "some exception"
+        
 
         # console_printer("rrr")
 
@@ -232,7 +238,7 @@ def get_actors(id_of_customer):
     # if to:
     #     filters.append(Email.contents['to'].astext == to)
 
-    emails = Email.query.filter_by(malicious=True)
+    emails = Email.query.filter_by(customer_id=id_of_customer, malicious=True)
     # data_list = []
     actors_dict = {}
     for email in emails:
@@ -289,7 +295,7 @@ def get_recipients(id_of_customer):
     if not is_valid_uuid(id_of_customer):
         return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
     #db
-    emails = Email.query.filter_by(malicious=True)
+    emails = Email.query.filter_by(customer_id=id_of_customer, malicious=True)
     
     if emails is None:
         return jsonify({'error': 'email not found'}), 404
