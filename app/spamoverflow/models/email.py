@@ -40,7 +40,7 @@ class Email(db.Model):
          'metadata': self.metadata_, 
          'malicious': self.malicious,
          'created_at': self.created_at.isoformat("T",timespec="seconds") + "Z",#.replace('+00:00', 'Z') if self.created_at else None, 
-         'updated_at': self.updated_at.isoformat("T",timespec="seconds")#.replace('+00:00', 'Z') if self.updated_at else None, 
+         'updated_at': self.updated_at.isoformat("T",timespec="seconds")+ "Z"#.replace('+00:00', 'Z') if self.updated_at else None, 
       } 
    
    def to_customer_dict(self):

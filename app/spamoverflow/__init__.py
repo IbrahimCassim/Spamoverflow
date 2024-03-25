@@ -56,7 +56,7 @@ def spamhammer(app):
    while True:
       # print(("am i 57?"),file=sys.stderr)
       spamhammerhelper(app)
-      time.sleep(3)
+      # time.sleep(1)
    #TODO: DELETE FILE AFTERWARDS
 
  
