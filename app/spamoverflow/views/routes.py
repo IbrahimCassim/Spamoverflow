@@ -31,7 +31,7 @@ def health():
 ##TODO: MAKE VALIDATION
 @api.route('/customers/<string:id_of_customer>/emails', methods=['GET']) 
 def get_emails(id_of_customer):
-    # try:
+    try:
         limit = request.args.get('limit')
         offset = request.args.get('offset')
         start = request.args.get('start')
@@ -81,8 +81,11 @@ def get_emails(id_of_customer):
             if state not in ("pending", "scanned", "failed"):
                 raise Exception
             filters.append(Email.status == state)
-        if only_malicious:
-            filters.append(Email.malicious == only_malicious)  # Assuming a boolean field
+        if only_malicious.upper() == "TRUE":
+            filters.append(Email.malicious == True)  # Assuming a boolean field
+        elif only_malicious.upper() == "FALSE":
+            filters.append(Email.malicious == False)  # Assuming a boolean field
+
 
         # console_printer("rrr")
 
@@ -91,9 +94,9 @@ def get_emails(id_of_customer):
             query = query.filter(*filters)
         
         ##SET DEFAULTS
-        count = Email.query.count()
+        # count = Email.query.count()
         if limit:
-            if int(limit) <=0 or int(limit) >= count:
+            if int(limit) <=0 or int(limit) > 1000:
                 console_printer("is it all limits?")
                 raise Exception("Sorry, no numbers below zero or too big") 
             query = query.limit(limit)
@@ -118,8 +121,8 @@ def get_emails(id_of_customer):
         # console_printer(results_list)
 
         return jsonify(results_list), 200
-    # except:
-    #     return jsonify({"error": "query failed in emails"}), 400
+    except:
+        return jsonify({"error": "query failed in emails"}), 400
 
 
 @api.route('/customers/<string:id_of_customer>/emails/<string:id>', methods=['GET']) 
@@ -244,7 +247,7 @@ def get_actors(id_of_customer):
     results_dict = {}
     results_dict["data"] = results
     results_dict["total"] = len(results)
-    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T",timespec="seconds") + "Z"
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T",timespec="seconds").replace('+00:00', 'Z') 
 
     return jsonify(results_dict), 200
 
@@ -277,7 +280,7 @@ def get_domains(id_of_customer):
     results_dict = {}
     results_dict["data"] = results
     results_dict["total"] = len(results)
-    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T",timespec="seconds") + "Z"
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T",timespec="seconds").replace('+00:00', 'Z') 
     return jsonify(results_dict), 200
 
 
@@ -306,7 +309,7 @@ def get_recipients(id_of_customer):
     results_dict = {}
     results_dict["data"] = results
     results_dict["total"] = len(results)
-    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T",timespec="seconds") + "Z"
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T",timespec="seconds").replace('+00:00', 'Z') 
     return jsonify(results_dict), 200
 
     # return jsonify([e for e in email.to_dict().get("domains")])
