@@ -7,6 +7,7 @@ import re
 import time
 import datetime
 import json
+from urllib.parse import urlparse
 # import asyncio
 from uuid import UUID
 from multiprocessing import Process, get_context
@@ -46,6 +47,8 @@ def get_emails(id_of_customer):
         
         if not is_valid_uuid(id_of_customer):
             return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
+        
+        console_printer("r")
         # if 
         # # email = Email.query.get()
         #IS THIS THE RIGHT ONE? WITH EMAIL.XYZ or no EMAIL?
@@ -57,40 +60,44 @@ def get_emails(id_of_customer):
         query = db.session.query(Email).filter_by(customer_id=id_of_customer)
         # query = Email.query(Email).filter_by(customer_id=id_of_customer)
         # emails = None
-
+        email_reg = r"[^@]+@[^@]+\.[^@]+"
         filters = []
+        console_printer("rr")
         if start:
             filters.append(Email.created_at >= start)
         if end:
             filters.append(Email.created_at <= end)
         if fromvar:
+            if not re.match(email_reg, fromvar):
+                raise Exception
             filters.append(Email.contents['from'].astext == fromvar)
         if to:
+            if not re.match(email_reg, to):
+                raise Exception
             filters.append(Email.contents['to'].astext == to)
         if state:
+            if state not in ("pending", "scanned", "failed"):
+                raise Exception
             filters.append(Email.status == state)
         if only_malicious:
             filters.append(Email.malicious == only_malicious)  # Assuming a boolean field
 
+        console_printer("rrr")
 
         if filters:
             query = query.filter(*filters)
-
-        # emails = None
-        # if filters:
-        #     emails = Email.query(Email).filter_by(customer_id=id_of_customer).filter(*filters)
-        # else:
-        #     emails = Email.query(Email).filter_by(customer_id=id_of_customer)
         
-        # Apply limit and offset
+        ##SET DEFAULTS
         if limit:
             if limit <=0:
+                console_printer("is it all limits?")
                 raise Exception("Sorry, no numbers below zero") 
             query = query.limit(limit)
         if offset:
             if offset <=0:
                 raise Exception("Sorry, no numbers below zero") 
             query = query.offset(offset)
+        console_printer("rrrr")
 
         results = query.all()
         results_list = []
@@ -108,8 +115,10 @@ def get_emails(id_of_customer):
         return jsonify({"error": "query failed in emails"}), 400
 
 
-@api.route('/customers/<string:id_of_customer>/emails/<int:id>', methods=['GET']) 
+@api.route('/customers/<string:id_of_customer>/emails/<string:id>', methods=['GET']) 
 def get_email(id_of_customer, id):
+    #spaghetti, yes i have to do this
+    id = id[:-1]
     if not is_valid_uuid(id_of_customer):
         return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
     #db
@@ -123,51 +132,6 @@ def get_email(id_of_customer, id):
     result_dict = email.to_customer_dict()
     result_dict["id"] = str(id)
     return jsonify(result_dict), 200
-
-# def spamhammer(email):
-#     # from sqlalchemy.orm import scoped_session
-#     # from sqlalchemy.orm import sessionmaker
-#     ########
-#     # time.sleep(1)
-#     # print(email)
-#     # email = email.to_dict()
-    
-
-#     email_dict ={"id": str(email.get("id")), "content": email.get("contents").get("body"), "metadata": email.get("metadata").get("spamhammer")} 
-    
-#     id = str(email.get("id"))
-
-#     with open(f"spamoverflow/jsons/{id}.json", "w") as json_file:
-#         json.dump(email_dict, json_file)
-    
-#     result = subprocess.run(f"./spamoverflow/spamhammer scan --input spamoverflow/jsons/{id}.json",shell=True, capture_output=True, text=True)
-#     # console_printer(result)
-
-#     json_out = result.stdout
-#     id = int(email.get("id"))
-#     out_dict = json.loads(json_out)
-
-#     #TODO: UPDATE DB + add failed one?
-#     #
-#     # with flask.current_app._get_current_object():
-#     # session_factory = sessionmaker(bind=create_engine())
-#     # Session = scoped_session(session_factory)
-#     email = Email.query.get(id)
-#     if email is None: 
-#         console_printer(({'error': 'line 83 spamhammer, SHOULD NOT HAPPEN'}))
-
-#     if out_dict.get("malicious"):
-#         email.status = "scanned"
-#         email.malicious = True
-#     else:
-#         email.status = "scanned"
-#         email.malicious = False
-    
-#     db.session.commit()
-#     #TODO: DELETE FILE AFTERWARDS
-    
-        
-#     return
 
 @api.route('/customers/<string:id_of_customer>/emails', methods=['POST']) 
 def post_email(id_of_customer):
@@ -185,27 +149,39 @@ def post_email(id_of_customer):
         return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
 
     ##TODO: remove https part 
-    reg = r"(https?:\/\/(?:www\.|(?!www))[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|www\.[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|https?:\/\/(?:www\.|(?!www))[a-zA-Z0-9]+\.[^\s]{2,}|www\.[a-zA-Z0-9]+\.[^\s]{2,})" 
+    # reg = r"(https?:\/\/(?:www\.|(?!www))[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|www\.[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|https?:\/\/(?:www\.|(?!www))[a-zA-Z0-9]+\.[^\s]{2,}|www\.[a-zA-Z0-9]+\.[^\s]{2,})" 
 
-    # maybe replace with 
-    #r"[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)"
-    #or 
-    # https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)
-    #https://stackoverflow.com/questions/3809401/what-is-a-good-regular-expression-to-match-a-url 
-    #in case if original is too slow
+    # # maybe replace with 
+    # #r"[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)"
+    # #or 
+    # # https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)
+    # #https://stackoverflow.com/questions/3809401/what-is-a-good-regular-expression-to-match-a-url 
+    # #in case if original is too slow
 
-    re_domains = re.findall(reg, request.json.get('contents').get('body'))
+    # re_domains = re.findall(reg, request.json.get('contents').get('body'))
     
+    # domains_list = []
+    # for domain in re_domains:
+    #     #https:// has 8 characters, 0-7
+    #     if domain[0:8] == "https://":
+    #         domain = domain[8:]
+    #         domains_list.append(domain)
+    #     #http:// has 7 characters, 0-7
+    #     elif domain[0:7] == "http://":
+    #         domain = domain[7:]
+    #         domains_list.append(domain)
+
     domains_list = []
-    for domain in re_domains:
-        #https:// has 8 characters, 0-7
-        if domain[0:8] is "https://":
-            domain = domain[8:]
-            domains_list.append(domain)
-        #http:// has 7 characters, 0-7
-        elif domain[0:7] is "http://":
-            domain = domain[7:]
-            domains_list.append(domain)
+    idx = 0
+    text = request.json.get('contents').get('body')
+    while idx < len(text):
+        domain = urlparse(text).netloc
+        idx_domain = text[idx:].find(domain)
+        if idx_domain == '': #no new matches
+            break
+        idx = idx_domain + len(domain)
+        domains_list.append(domain)
+
 
     email = Email(
         customer_id = id_of_customer,
@@ -213,7 +189,7 @@ def post_email(id_of_customer):
         status = 'pending',
         # DO I HAVE TO MAKE THIS METADATA_ WITH THE _ ???
         metadata_ = request.json.get('metadata'),
-        domains = re_domains
+        domains = domains_list
     )
     #request.json.get('metadata').get('spamhammer') works 
 
@@ -221,15 +197,6 @@ def post_email(id_of_customer):
     db.session.commit()
 
     email_dict = email.to_customer_dict()
-    
-    # heavy_process = get_context("spawn").Process(  # Create a daemonic process with heavy "my_func"
-    #     target=spamhammer,
-    #     args = [email_dict]
-    #     # ,daemon=True
-    # )
-    # heavy_process.start()
-
-    # spamhammer(email_dict)
 
     ##TODO: REMOVE BODY FROM CONTENTS
     ##all seems to work??? 
@@ -266,7 +233,7 @@ def get_actors(id_of_customer):
     results_dict = {}
     results_dict["data"] = results
     results_dict["total"] = len(results)
-    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T") + "Z"
 
     return jsonify(results_dict), 200
 
@@ -299,7 +266,7 @@ def get_domains(id_of_customer):
     results_dict = {}
     results_dict["data"] = results
     results_dict["total"] = len(results)
-    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T") + "Z"
     return jsonify(results_dict), 200
 
 
@@ -328,7 +295,7 @@ def get_recipients(id_of_customer):
     results_dict = {}
     results_dict["data"] = results
     results_dict["total"] = len(results)
-    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat("T") + "Z"
     return jsonify(results_dict), 200
 
     # return jsonify([e for e in email.to_dict().get("domains")])
