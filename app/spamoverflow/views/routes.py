@@ -10,6 +10,8 @@ from uuid import UUID
 from multiprocessing import Process
 import subprocess
 from subprocess import Popen, TimeoutExpired
+from sqlalchemy.types import Unicode
+
 api = Blueprint('api', __name__, url_prefix='/api/v1') 
 
 def console_printer(an_object):
@@ -19,71 +21,126 @@ def console_printer(an_object):
 @api.route('/health') 
 def health():
     """Return a status of 'ok' if the server is running and listening to request"""
-    print("am i making it here")
+    # print("am i making it here")
     return jsonify({"status": "ok"})
 
 @api.route('/customers/<string:id_of_customer>/emails', methods=['GET']) 
 def get_emails(id_of_customer):
-    console_printer('before or after1?')
-    # asyncio.create_task(spamhammer('meh'))
-    # asyncio.to_thread( awaotasyncio.to_thread(spamhammer('meh')))
-    email = '{"id": "ABCD-1234","content": "Hey Valued Student\nHows the assignment going?\nRegards\nEvan Hughes","metadata": "0|12"}'
+    limit = request.args.get('limit')
+    offset = request.args.get('offset')
+    start = request.args.get('start')
+    end = request.args.get('end')
+    fromvar = request.args.get('from')
+    to = request.args.get('to')
+    state = request.args.get('state')
+    only_malicious = request.args.get('only_malicious')
+    #TODO: CREATE FILTER BASED ON ABOVE ARGS
+    if not set(request.args.keys()).issubset(set(('limit',"offset","start","end","from","to","state","only_malicious"))):
+        return jsonify({'error': 'too many args'}), 400
+    
+    if not is_valid_uuid(id_of_customer):
+        return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
+    # if 
+    # # email = Email.query.get()
+    #IS THIS THE RIGHT ONE? WITH EMAIL.XYZ or no EMAIL?
+    # emails = Email.query.filter(customer_id=id_of_customer).filter(Email.created_at <= end).filter(Email.created_at >= start).filter(status= state)
+    email = Email.query.filter_by(customer_id=id_of_customer).first()
+    if email is None:
+        return jsonify({'error': 'email not found'}), 404 
 
-    # email = email.replace('"','\"')
-    heavy_process = Process(  # Create a daemonic process with heavy "my_func"
-        target=spamhammer,
-        args = [email]
-        ,daemon=True
-    )
-    heavy_process.start()
-    # proc = Popen(['ls'])
-    # outs = ""
-    # errs = ""
+    query = db.session.query(Email).filter_by(customer_id=id_of_customer)
+    # emails = None
+
+    filters = []
+    if start:
+        filters.append(Email.created_at >= start)
+    if end:
+        filters.append(Email.created_at <= end)
+    if fromvar:
+        filters.append(Email.contents['from'] == fromvar)
+    if to:
+        filters.append(Email.contents['to'] == to)
+    if state:
+        filters.append(Email.status == state)
+    if only_malicious:
+        filters.append(Email.malicious == only_malicious)  # Assuming a boolean field
+
+
+    if filters:
+        query = query.filter(*filters)
+
+    # Apply limit and offset
+    if limit:
+        query = query.limit(limit)
+    if offset:
+        query = query.offset(offset)
+
     # try:
-    #     outs, errs = proc.communicate(timeout=15)
-    #     console_printer((outs, errs))
-    # except TimeoutExpired:
-    #     proc.kill()
-    #     outs, errs = proc.communicate()
-    #     console_printer((outs, errs))
+    #     emails = Email.query.filter(Email.customer_id==id_of_customer).filter(Email.created_at <= end).filter(Email.created_at >= start).filter(Email.status == state).filter(Email.malicious==only_malicious).all()
+    # except:
+    #     return jsonify({'error': 'something wrong with your args'}), 400
+    #     pass
+    # result = []
+    # for email in query:
 
-    console_printer('before or after2?')
-    return jsonify({"wait": "up"}), 200
+    # console_printer(request.args)
+    result = db.session.execute(query)
+
+    return jsonify(result), 200
     pass
+
+
+
+@api.route('/customers/<string:id_of_customer>/emails/<int:id>', methods=['GET']) 
+def get_email(id_of_customer, id):
+    if not is_valid_uuid(id_of_customer):
+        return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
+    #db
+    email = Email.query.get(id)
+    if email is None:
+        return jsonify({'error': 'email not found'}), 404 
+    
+    if not email.get("customer_id") == id_of_customer:
+        return jsonify({'error': 'The requested email for the customer does not exist'}), 404 
+    
+    return jsonify(email.to_dict())
 
 def spamhammer(email):
     time.sleep(1)
     # print(email)
     email = email.to_dict()
-    email_dict ={"id": email.get("id"), "content": email.get("contents").get("body"), "metadata": email.get("metadata").get("spamhammer")} 
-    with open("spamoverflow/jsons/first.json", "w") as json_file:
-        json.dump(email_dict, json_file)
-    # result = subprocess.run(["echo", "-n", email, "|", "./spamoverflow/spamhammer", "scan"], capture_output=True, text=True)
-    # result = subprocess.run(["echo", email, "|", "./spamoverflow/spamhammer", "scan","|", "tr", "-d", "\n"],shell=True, capture_output=True)
+    email_dict ={"id": str(email.get("id")), "content": email.get("contents").get("body"), "metadata": email.get("metadata").get("spamhammer")} 
     
-    # result = subprocess.run(["echo", "-n", email, "|", "./spamoverflow/spamhammer", "scan"], capture_output=True, text=True)
-    result = subprocess.run("./spamoverflow/spamhammer scan --input spamoverflow/jsons/first.json",shell=True, capture_output=True, text=True)
-    console_printer(result)
+    id = str({email.get("id")})
 
-    # result = subprocess.run(["bash", "-c", "./spamoverflow/spamhammer scan --input spamoverflow/jsons/first.json","|", "tr", "-d", "\n"], shell=True, capture_output=True, text=True)
-    # console_printer("fin")
+    with open(f"spamoverflow/jsons/{id}.json", "w") as json_file:
+        json.dump(email_dict, json_file)
+    
+    result = subprocess.run(f"./spamoverflow/spamhammer scan --input spamoverflow/jsons/{id}.json",shell=True, capture_output=True, text=True)
     # console_printer(result)
-    # console_printer(result.stdout)
-    # result = subprocess.run(["bash", "-c", "'./spamoverflow/spamhammer'"], shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    # console_printer("fin")
-    # console_printer(result)
-    # console_printer(result.stdout)
-    # result = subprocess.run(["bash", "-c", "./spamoverflow/spamhammer scan --input spamoverflow/jsons/first.json"], shell=True,  text=True, stderr=subprocess.STDOUT)
-    # console_printer("fin")
-    # console_printer(result)
-    # console_printer(result.stdout)
-   
 
-    pass
+    json_out = result.stdout
+    id = email.get("id")
+    out_dict = json.loads(json_out)
 
-# @api.route('/customers/<int:customer_id>/emails/<int:id>', methods=['GET']) 
-# def get_email(customer_id, id):
-#     pass
+    #TODO: UPDATE DB + add failed one?
+    #
+    email = Email.query.get(id)
+    if email is None: 
+        console_printer(({'error': 'line 83 spamhammer, SHOULD NOT HAPPEN'}))
+
+    if out_dict.get("malicious"):
+        email.status = "scanned"
+        email.malicious = True
+    else:
+        email.status = "scanned"
+        email.malicious = False
+    
+    db.session.commit()
+    #TODO: DELETE FILE AFTERWARDS
+    
+        
+    return
 
 @api.route('/customers/<string:id_of_customer>/emails', methods=['POST']) 
 def post_email(id_of_customer):
@@ -113,7 +170,7 @@ def post_email(id_of_customer):
     # except ValueError:
     #     return jsonify({'error': 'inccorrect UUIDv4 format for customer id'})
     if not is_valid_uuid(id_of_customer):
-        return jsonify({'error': 'inccorrect UUIDv4 format for customer id'})
+        return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
 
     reg = r"(https?:\/\/(?:www\.|(?!www))[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|www\.[a-zA-Z0-9][a-zA-Z0-9-]+[a-zA-Z0-9]\.[^\s]{2,}|https?:\/\/(?:www\.|(?!www))[a-zA-Z0-9]+\.[^\s]{2,}|www\.[a-zA-Z0-9]+\.[^\s]{2,})" 
     # maybe replace with 
@@ -139,17 +196,17 @@ def post_email(id_of_customer):
     ##TODO: ADD SPAM HAMMER ASYNCHRONOUS##
     ######################################
 
-    # db.session.add(email)
-    # db.session.commit()
+    db.session.add(email)
+    db.session.commit()
 
-    # heavy_process = Process(  # Create a daemonic process with heavy "my_func"
-    #     target=spamhammer,
-    #     args = [email]
-    #     # ,daemon=True
-    # )
-    # heavy_process.start()
+    heavy_process = Process(  # Create a daemonic process with heavy "my_func"
+        target=spamhammer,
+        args = [email]
+        # ,daemon=True
+    )
+    heavy_process.start()
 
-    spamhammer(email)
+    # spamhammer(email)
     ##all seems to work??? 
     return jsonify(email.to_dict()),201
     pass
@@ -163,14 +220,29 @@ def is_valid_uuid(uuid_to_test, version=4):
     pass
 
 
-# @api.route('/customers/<int:customer_id>/reports/actors', methods=['GET']) 
-# def get_actors(customer_id):
-#     pass
+@api.route('/customers/<string:id_of_customer>/reports/actors', methods=['GET']) 
+def get_actors(id_of_customer):
+    pass
 
-# @api.route('/customers/<int:customer_id>/reports/domains', methods=['GET']) 
-# def get_domains(customer_id):
-#     pass
+@api.route('/customers/<string:id_of_customer>/reports/domains', methods=['GET']) 
+def get_domains(id_of_customer):
+    if not is_valid_uuid(id_of_customer):
+        return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
+    #db
+    email = Email.query.filter(Email.customer_id == id_of_customer)
+    if email is None:
+        return jsonify({'error': 'email not found'}), 404 
+    ##WORK ON THIS:
+    return jsonify([e for e in email.to_dict().get("domains")])
 
-# @api.route('/customers/<int:customer_id>/reports/recipients', methods=['GET'])
-# def get_recipients(customer_id):
-#     pass
+
+@api.route('/customers/<string:id_of_customer>/reports/recipients', methods=['GET'])
+def get_recipients(id_of_customer):
+    if not is_valid_uuid(id_of_customer):
+        return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
+    #db
+    email = Email.query.filter(Email.customer_id == id_of_customer)
+    if email is None:
+        return jsonify({'error': 'email not found'}), 404 
+    ##WORK ON THIS:
+    return jsonify([e for e in email.to_dict().get("domains")])
