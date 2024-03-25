@@ -86,7 +86,7 @@ def get_emails(id_of_customer):
             # console_printer(type(only_malicious))
             if "true" == only_malicious.lower():
                 filters.append(Email.malicious == only_malicious)  # Assuming a boolean field
-            elif "false" != only_malicious.lower():
+            elif "false" == only_malicious.lower():
                 pass
             else:
                 console_printer("line 92")

@@ -1,0 +1,123 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.14, pytest-8.1.1, pluggy-1.4.0
+rootdir: /app
+plugins: reportlog-0.4.0, time-machine-2.14.0
+collected 28 items
+
+tests/test_email.py ..FF.............F...                                [ 75%]
+tests/test_health.py .                                                   [ 78%]
+tests/test_reports.py ......                                             [100%]
+
+=================================== FAILURES ===================================
+________________________ TestUser.test_create_no_hammer ________________________
+
+self = <tests.test_email.TestUser testMethod=test_create_no_hammer>
+
+    def test_create_no_hammer(self):
+        """
+        Creates an example email from the API spec.
+        """
+        subject = "Important information about your account."
+        body = "Dear customer,\nWe have noticed some suspicious activity on your account. Please click https://scam-check.uq.edu.au to reset your password."
+        sender = "support@uq.edu.au"
+        recipient = "no-reply@uq.edu.au"
+        response = self.create_email(
+            self.valid_customer_id,
+            subject,
+            body,
+            sender,
+            recipient,
+            True
+        )
+        self.assertEqual(201, response.status_code)
+        self.assertEqual(
+            sorted(response.json().keys()),
+            sorted(['id', 'created_at', 'updated_at', 'contents', 'status', 'malicious', 'domains', 'metadata']))
+        self.assertEqual(
+            sorted(response.json().get('contents').keys()),
+            sorted(['subject', 'from', 'to']))
+        self.assertEqual(
+            sorted(response.json().get('metadata').keys()),
+            sorted(['spamhammer']))
+        self.assertEqual(response.json().get('contents').get('subject'), subject)
+        self.assertEqual(response.json().get('contents').get('from'), sender)
+        self.assertEqual(response.json().get('contents').get('to'), recipient)
+        self.assertEqual(response.json().get('metadata').get('spamhammer'), "1|8")
+        self.assertIn(response.json().get('status'), ['pending', 'scanned', 'failed'])
+>       self.assertTrue(validate_rfc3339(response.json().get('created_at')))
+E       AssertionError: False is not true
+
+tests/test_email.py:306: AssertionError
+______________________________ TestUser.test_get _______________________________
+
+self = <tests.test_email.TestUser testMethod=test_get>
+
+    def test_get(self):
+        """
+        Creates an example email from the API spec.
+        """
+        subject = "Important information about your account."
+        body = "Dear customer,\nWe have noticed some suspicious activity on your account. Please click https://scam-check.uq.edu.au to reset your password."
+        sender = "support@uq.edu.au"
+        recipient = "no-reply@uq.edu.au"
+        response = self.create_email(
+            self.valid_customer_id,
+            subject,
+            body,
+            sender,
+            recipient,
+            True
+        )
+        self.assertEqual(201, response.status_code)
+    
+        response = requests.get(self.host() + '/customers/' + self.valid_customer_id + '/emails/' + response.json().get('id'), headers={'Accept': 'application/json'})
+        self.assertEqual(
+            sorted(response.json().keys()),
+            sorted(['id', 'created_at', 'updated_at', 'contents', 'status', 'malicious', 'domains', 'metadata']))
+        self.assertEqual(
+            sorted(response.json().get('contents').keys()),
+            sorted(['subject', 'from', 'to']))
+        self.assertEqual(
+            sorted(response.json().get('metadata').keys()),
+            sorted(['spamhammer']))
+        self.assertEqual(response.json().get('contents').get('subject'), subject)
+        self.assertEqual(response.json().get('contents').get('from'), sender)
+        self.assertEqual(response.json().get('contents').get('to'), recipient)
+        self.assertEqual(response.json().get('metadata').get('spamhammer'), "1|8")
+        self.assertIn(response.json().get('status'), ['pending', 'scanned', 'failed'])
+>       self.assertTrue(validate_rfc3339(response.json().get('created_at')))
+E       AssertionError: False is not true
+
+tests/test_email.py:343: AssertionError
+______________________ TestUser.test_list_only_malicious _______________________
+
+self = <tests.test_email.TestUser testMethod=test_list_only_malicious>
+
+    def test_list_only_malicious(self):
+        """
+        Creates 2 malicious and 2 non-malicious emails and checks for only malicious emails
+        """
+        customer = uuid.uuid4().__str__()
+        for _ in range(2):
+            self.create_default_email(customer, False)
+        for _ in range(2):
+            self.create_default_email(customer, True)
+    
+        time.sleep(10) # wait for the scans to finish
+    
+        response = requests.get(self.host() + '/customers/' + customer + '/emails?only_malicious=true', headers={'Accept': 'application/json'})
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(len(response.json()), 2)
+    
+        response = requests.get(self.host() + '/customers/' + customer + '/emails?only_malicious=false', headers={'Accept': 'application/json'})
+        self.assertEqual(200, response.status_code)
+>       self.assertEqual(len(response.json()), 4)
+E       AssertionError: 2 != 4
+
+tests/test_email.py:178: AssertionError
+-------------------- generated report log file: report.log ---------------------
+=========================== short test summary info ============================
+FAILED tests/test_email.py::TestUser::test_create_no_hammer - AssertionError:...
+FAILED tests/test_email.py::TestUser::test_get - AssertionError: False is not...
+FAILED tests/test_email.py::TestUser::test_list_only_malicious - AssertionErr...
+=================== 3 failed, 25 passed in 164.74s (0:02:44) ===================
