@@ -133,7 +133,7 @@ def spamhammer(email):
     # console_printer(result)
 
     json_out = result.stdout
-    id = email.get("id")
+    id = int(email.get("id"))
     out_dict = json.loads(json_out)
 
     #TODO: UPDATE DB + add failed one?
@@ -222,7 +222,6 @@ def post_email(id_of_customer):
     # spamhammer(email)
     ##all seems to work??? 
     return jsonify(email.to_dict()),201
-    pass
 
 def is_valid_uuid(uuid_to_test, version=4):
     try:
@@ -240,7 +239,7 @@ def get_actors(id_of_customer):
     # if to:
     #     filters.append(Email.contents['to'].astext == to)
 
-    emails = Email.query.filter_by( malicious=True)
+    emails = Email.query.filter_by(malicious=True)
     # data_list = []
     actors_dict = {}
     for email in emails:
@@ -270,14 +269,26 @@ def get_domains(id_of_customer):
     
     if emails is None:
         return jsonify({'error': 'email not found'}), 404
-    
+        
     ##WORK ON THIS:
     # domains_dict = {}
-    for email in email:
-        console_printer(emails.domains)
+    domains_dict = {}
+    for email in emails:
+        domains = email.get("domains")
+        for domain in domains:
+            if domain not in domains:
+                domains_dict[domain] = 1
+            else:
+                domains_dict[domain] += 1
+        
+        console_printer(email.domains)
     
-
-    return jsonify([e for e in email.to_dict().get("domains")])
+    results = [{"id": x[0], "count": x[1]} for x in domains_dict.items()]
+    results_dict = {}
+    results_dict["data"] = results
+    results_dict["total"] = len(results)
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    return jsonify(results_dict), 201
 
 
 @api.route('/customers/<string:id_of_customer>/reports/recipients', methods=['GET'])
@@ -285,8 +296,27 @@ def get_recipients(id_of_customer):
     if not is_valid_uuid(id_of_customer):
         return jsonify({'error': 'inccorrect UUIDv4 format for customer id'}), 400
     #db
-    email = Email.query.filter(Email.customer_id == id_of_customer)
-    if email is None:
-        return jsonify({'error': 'email not found'}), 404 
+    emails = Email.query.filter_by(malicious=True)
+    
+    if emails is None:
+        return jsonify({'error': 'email not found'}), 404
+        
     ##WORK ON THIS:
-    return jsonify([e for e in email.to_dict().get("domains")])
+    # recipients_dict = {}
+    recipients_dict = {}
+    for email in emails:
+        recipient = email.contents.get("to")
+        if recipient not in recipients_dict:
+            recipients_dict[recipient] = 1
+        else:
+            recipients_dict[recipient] += 1
+    
+    results = [{"id": x[0], "count": x[1]} for x in recipients_dict.items()]
+
+    results_dict = {}
+    results_dict["data"] = results
+    results_dict["total"] = len(results)
+    results_dict["generated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    return jsonify(results_dict), 201
+
+    # return jsonify([e for e in email.to_dict().get("domains")])

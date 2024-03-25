@@ -31,7 +31,7 @@ class Email(db.Model):
    # This is a helper method to convert the model to a dictionary 
    def to_dict(self): 
       return { 
-         'id': self.id, 
+         'id': str(self.id), 
          # 'customer_id': self.customer_id, 
          'contents': self.contents, 
          'status': self.status, 
