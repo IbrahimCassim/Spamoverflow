@@ -1,5 +1,6 @@
 import datetime 
 from . import db 
+import json
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import ARRAY, String
@@ -31,7 +32,7 @@ class Email(db.Model):
    # This is a helper method to convert the model to a dictionary 
    def to_dict(self): 
       return { 
-         'id': str(self.id), 
+         'id': self.id, 
          # 'customer_id': self.customer_id, 
          'contents': self.contents, 
          'status': self.status, 
@@ -41,7 +42,20 @@ class Email(db.Model):
          'created_at': self.created_at.isoformat() if self.created_at else None, 
          'updated_at': self.updated_at.isoformat() if self.updated_at else None, 
       } 
- 
+   
+   def to_customer_dict(self):
+      contents_dict = {"to": self.contents.get("to"), "from": self.contents.get("from"), "subject": self.contents.get("subject")}
+      return { 
+         'id': self.id, 
+         # 'customer_id': self.customer_id, 
+         'contents': contents_dict, 
+         'status': self.status, 
+         'domains': self.domains, 
+         'metadata': self.metadata_, 
+         'malicious': self.malicious,
+         'created_at': self.created_at.isoformat() if self.created_at else None, 
+         'updated_at': self.updated_at.isoformat() if self.updated_at else None, 
+      } 
    def __repr__(self): 
       return f'<Email {self.id} {self.customer_id}>'
  

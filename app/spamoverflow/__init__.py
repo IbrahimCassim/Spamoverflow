@@ -1,6 +1,63 @@
 from os import environ
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy 
+from threading import Thread
+import subprocess
+from spamoverflow.models import db 
+from spamoverflow.models.email import Email
+import time
+import json
+import sys
+
+def spamhammerhelper(app):
+   with app.app_context():
+      emails = Email.query.filter_by(status="pending")
+      # print(("am i 15?"),file=sys.stderr)
+      # print((emails[0].to_dict()),file=sys.stderr)
+      if emails is None:
+         # print(("am i 18?"),file=sys.stderr)
+         return
+      for email in emails:
+         # print(("am i 21?"),file=sys.stderr)
+         email_dict = email.to_dict()
+         email_dict ={"id": str(email_dict.get("id")), "content": email_dict.get("contents").get("body"), "metadata": email_dict.get("metadata").get("spamhammer")} 
+         
+         id = str(email_dict.get("id"))
+
+         with open(f"spamoverflow/jsons/{id}.json", "w") as json_file:
+            json.dump(email_dict, json_file)
+         
+         result = subprocess.run(f"./spamoverflow/spamhammer scan --input spamoverflow/jsons/{id}.json",shell=True, capture_output=True, text=True)
+
+         json_out = result.stdout
+         id = int(id)
+         out_dict = json.loads(json_out)
+
+         #TODO: UPDATE DB + add failed one?
+         email = Email.query.get(id)
+         if email is None: 
+            print(({'error': 'line 83 spamhammer, SHOULD NOT HAPPEN'}),file=sys.stderr)
+
+         if out_dict.get("malicious"):
+            email.status = "scanned"
+            email.malicious = True
+         else:
+            email.status = "scanned"
+            email.malicious = False
+         # print((email),file=sys.stderr)
+         
+      db.session.commit()
+      # print(("am i 50?"),file=sys.stderr)
+      
+
+def spamhammer(app):
+   time.sleep(5)
+   # print(("am i 55?"),file=sys.stderr)
+   while True:
+      # print(("am i 57?"),file=sys.stderr)
+      spamhammerhelper(app)
+      time.sleep(5)
+   #TODO: DELETE FILE AFTERWARDS
 
  
 def create_app(config_overrides=None): 
@@ -18,7 +75,9 @@ def create_app(config_overrides=None):
    with app.app_context(): 
       db.create_all() 
       db.session.commit() 
-
+   
+   thr = Thread(target = spamhammer, args=[app])
+   thr.start()
    # Register the blueprints 
    from spamoverflow.views.routes import api 
    app.register_blueprint(api) 
