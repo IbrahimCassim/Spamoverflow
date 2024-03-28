@@ -8,42 +8,59 @@ from spamoverflow.models.email import Email
 import time
 import json
 import sys
+from subprocess import Popen, PIPE
+
+def console_printer(an_object):
+    print(an_object, file=sys.stderr)
+    return
+
 
 def spamhammerhelper(app):
    with app.app_context():
       emails = Email.query.filter_by(status="pending")
-      # print(("am i 15?"),file=sys.stderr)
-      # print((emails[0].to_dict()),file=sys.stderr)
-      if emails is None:
-         # print(("am i 18?"),file=sys.stderr)
-         return
+      # # print(("am i 15?"),file=sys.stderr)
+      # # print((emails[0].to_dict()),file=sys.stderr)
+      # if emails is None:
+      #    # print(("am i 18?"),file=sys.stderr)
+      #    return
       for email in emails:
          # print(("am i 21?"),file=sys.stderr)
          email_dict = email.to_dict()
          email_dict ={"id": str(email_dict.get("id")), "content": email_dict.get("contents").get("body"), "metadata": email_dict.get("metadata").get("spamhammer")} 
-         
-         id = str(email_dict.get("id"))
+         # email_dict = """{"id": "ABCD-1234","content": "Hey Valued Student\nHows the assignment going?\nRegards\nEvan Hughes","metadata": "0|12"}"""
+         # id = str(email_dict.get("id"))
 
-         with open(f"spamoverflow/jsons/{id}.json", "w") as json_file:
-            json.dump(email_dict, json_file)
-         
-         result = subprocess.run(f"./spamoverflow/spamhammer scan --input spamoverflow/jsons/{id}.json",shell=True, capture_output=True, text=True)
+         # print(str(email_dict))
+         # print(json.dumps(email_dict))
 
-         json_out = result.stdout
-         id = int(id)
+         # with open(f"spamoverflow/jsons/{id}.json", "w") as json_file:
+         #    json.dump(email_dict, json_file)
+         
+         # print(email_dict)
+         # result = Popen(['/spamoverflow/spamhammer', 'scan'],stdin=email_dict)
+         p=subprocess.Popen(['./spamoverflow/spamhammer', 'scan'],stdin=PIPE,stdout=PIPE, text=True)
+         # print(email_dict)
+         # p.stdin.write(str(email_dict))
+         result = p.communicate(json.dumps(email_dict))[0] # read stdout
+
+         # result.communicate()
+         # result = subprocess.run(f"echo {email_dict} | ./spamoverflow/spamhammer scan ",shell=True, capture_output=True, text=True)
+
+         json_out = result
+         id = email_dict.get("id")
          out_dict = json.loads(json_out)
 
          #TODO: UPDATE DB + add failed one?
          email = Email.query.get(id)
          if email is None: 
-            print(({'error': 'line 83 spamhammer, SHOULD NOT HAPPEN'}),file=sys.stderr)
+           print(({'error': 'line 83 spamhammer, SHOULD NOT HAPPEN'}),file=sys.stderr)
 
          if out_dict.get("malicious"):
-            email.status = "scanned"
-            email.malicious = True
+           email.status = "scanned"
+           email.malicious = True
          else:
-            email.status = "scanned"
-            email.malicious = False
+           email.status = "scanned"
+           email.malicious = False
          # print((email),file=sys.stderr)
          
       db.session.commit()

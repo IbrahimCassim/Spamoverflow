@@ -41,7 +41,7 @@ GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/emails?limit=5
 
 
 ###
-GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/emails/4a
+GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/emails/38a
 
 ###
 GET {{baseUrl}}/customers/c9bf9e57-1685-4c89-bafb-ff5af830be8a/reports/actors
